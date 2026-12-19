@@ -50,7 +50,7 @@ fun AppRoot(editor: Editor) {
     var confirmSave by remember { mutableStateOf(false) }
     BackHandler(enabled = screen != Screen.MAIN) { screen = Screen.MAIN }
 
-    Column(Modifier.fillMaxSize().background(Bg).systemBarsPadding().padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.fillMaxSize().background(Bg).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         TopBar(
             editor, screen,
             go = { screen = if (screen == it) Screen.MAIN else it },

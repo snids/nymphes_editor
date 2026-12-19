@@ -13,8 +13,8 @@ android {
         applicationId = "com.example.nymphes"
         minSdk = 33
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
     }
 
     buildTypes {

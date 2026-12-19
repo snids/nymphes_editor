@@ -35,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -67,18 +68,18 @@ import com.example.nymphes.nymphes.Params
 @Composable
 fun ChordsScreen(editor: Editor, modifier: Modifier) {
     @Suppress("UNUSED_VARIABLE") val v = editor.version
-    var selected by remember { mutableIntStateOf(Params.chordForCc(editor.int(Params.CHORD))) }
+    // The chord being edited is always the one playing: tapping a chord selects it on the Nymphes (CHD).
     val playing = Params.chordForCc(editor.int(Params.CHORD))
     Row(modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.width(300.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SectionBox("8 CHORDS", Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    for (n in 0 until 8) ChordRow(editor, n, n == selected, n == playing) { selected = n }
+                    for (n in 0 until 8) ChordRow(editor, n, n == playing) { editor.activateChord(n) }
                 }
             }
             ChordSets(editor, Modifier.weight(1f).fillMaxWidth())
         }
-        ChordDetail(editor, selected, selected == playing, Modifier.weight(1f).fillMaxHeight())
+        ChordDetail(editor, playing, Modifier.weight(1f).fillMaxHeight())
     }
 }
 
@@ -89,13 +90,13 @@ private fun intervals(notes: List<Int>): String =
     notes.filter { it != 0 }.sorted().joinToString(" ") { if (it > 0) "+$it" else "$it" }.ifEmpty { "root only" }
 
 @Composable
-private fun ChordRow(editor: Editor, n: Int, selected: Boolean, playing: Boolean, onSelect: () -> Unit) {
+private fun ChordRow(editor: Editor, n: Int, playing: Boolean, onSelect: () -> Unit) {
     @Suppress("UNUSED_VARIABLE") val v = editor.version
     val notes = editor.chordNotes(n)
     val shape = RoundedCornerShape(6.dp)
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(if (selected) Edge else Field)
-            .border(if (selected) 2.dp else 1.dp, if (selected) Blue else Edge, shape).clickable(onClick = onSelect)
+        Modifier.fillMaxWidth().clip(shape).background(if (playing) Edge else Field)
+            .border(if (playing) 2.dp else 1.dp, if (playing) Pink else Edge, shape).clickable(onClick = onSelect)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -103,25 +104,38 @@ private fun ChordRow(editor: Editor, n: Int, selected: Boolean, playing: Boolean
             Text("CHORD ${n + 1}  ${describe(notes)}", color = if (playing) Pink else Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(intervals(notes), color = Dim, fontSize = 11.sp, maxLines = 1)
         }
-        Btn(if (playing) "PLAYING" else "PLAY", on = playing, color = Pink, small = true) { editor.activateChord(n) }
+        if (playing) Text("PLAYING", color = Pink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChordDetail(editor: Editor, n: Int, playing: Boolean, modifier: Modifier) {
+private fun ChordDetail(editor: Editor, n: Int, modifier: Modifier) {
     @Suppress("UNUSED_VARIABLE") val v = editor.version
     val notes = editor.chordNotes(n)
     var octaves by remember { mutableStateOf(false) }
     var typing by remember { mutableStateOf<Int?>(null) }
 
-    SectionBox("CHORD ${n + 1}  ·  ${describe(notes)}", modifier, titleColor = if (playing) Pink else Blue) {
+    val mode = editor.int(Params.VOICE_MODE).coerceIn(0, 5)
+    val played = Params.chordNotesPlayed[mode]
+    SectionBox("CHORD ${n + 1}  ·  ${describe(notes)}", modifier, titleColor = Pink) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "Tap keys to add or remove notes. R is the key you play (the root); the chord adds up to 5 notes to it.",
+                "Tap keys to add or remove notes. R is the key you play (the root); the chord adds up to 5 notes to it. " +
+                    "Pale keys are notes the current voice mode doesn't play.",
                 color = Dim, fontSize = 12.sp,
             )
-            Keyboard(notes, Modifier.fillMaxWidth().height(130.dp)) { semi -> editor.toggleChordNote(n, semi) }
+            val modeName = Params.voiceModes[mode]
+            Text(
+                when (played) {
+                    0 -> "$modeName plays no chord notes: chords play in UNI-A, UNI-B, TRI and DUO (VOICE in the left bar)."
+                    5 -> "$modeName: the root and all 5 notes play."
+                    1 -> "$modeName: the root and note 1 play; notes 2–5 are not played in this mode."
+                    else -> "$modeName: the root and notes 1–$played play; notes ${played + 1}–5 are not played in this mode."
+                },
+                color = if (played == 0) Warn else Text, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+            )
+            Keyboard(notes, played, Modifier.fillMaxWidth().height(130.dp)) { semi -> editor.toggleChordNote(n, semi) }
             Row(Modifier.fillMaxWidth()) {
                 // 7 white keys per octave, plus the top C
                 for ((label, wt) in listOf("OCTAVE BELOW" to 7f, "R = KEY YOU PLAY" to 7f, "OCTAVE ABOVE" to 7f, "" to 1f))
@@ -133,12 +147,15 @@ private fun ChordDetail(editor: Editor, n: Int, playing: Boolean, modifier: Modi
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 notes.forEachIndexed { i, semi ->
                     val shape = RoundedCornerShape(8.dp)
+                    val heard = i < played
                     Column(
-                        Modifier.weight(1f).clip(shape).background(Field).border(1.dp, Edge, shape)
+                        Modifier.weight(1f).alpha(if (heard) 1f else 0.45f).clip(shape).background(Field)
+                            .border(if (heard) 2.dp else 1.dp, if (heard) Pink else Edge, shape)
                             .pointerInput(n, i) { detectTapGestures(onDoubleTap = { typing = i }) }
                             .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        Text("NOTE ${i + 1}" + if (heard) "" else " · not played", color = if (heard) Pink else Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         if (semi == 0) {
                             Text("empty", color = Dim, fontSize = 20.sp)
                             Text(" ", fontSize = 11.sp)
@@ -199,7 +216,8 @@ private fun ChordDetail(editor: Editor, n: Int, playing: Boolean, modifier: Modi
  * and labelled with their interval. Tapping a key adds or removes it.
  */
 @Composable
-private fun Keyboard(notes: List<Int>, modifier: Modifier, onKey: (Int) -> Unit) {
+private fun Keyboard(notes: List<Int>, played: Int, modifier: Modifier, onKey: (Int) -> Unit) {
+    val heard = notes.take(played).toSet()
     val lo = -12
     val hi = 24
     val whites = (lo..hi).filter { !isBlack(it) }
@@ -229,7 +247,8 @@ private fun Keyboard(notes: List<Int>, modifier: Modifier, onKey: (Int) -> Unit)
             val lit = semi in notes && semi != 0
             val c = when {
                 semi == 0 -> Blue
-                lit -> Pink
+                semi in heard -> Pink
+                lit -> Pink.copy(alpha = 0.4f)
                 else -> Color(0xFFE9ECF3)
             }
             drawRoundRect(c, Offset(i * w + 1, 0f), Size(w - 2, size.height), CornerRadius(4f, 4f))
@@ -239,7 +258,12 @@ private fun Keyboard(notes: List<Int>, modifier: Modifier, onKey: (Int) -> Unit)
         for (b in blackKeys) {
             val x = blackX(b, whites, w)
             val lit = b in notes
-            drawRoundRect(if (lit) Pink else Color(0xFF151A26), Offset(x, 0f), Size(w * 0.6f, bh), CornerRadius(3f, 3f))
+            val c = when {
+                b in heard -> Pink
+                lit -> Color(0xFF7A5F7E)
+                else -> Color(0xFF151A26)
+            }
+            drawRoundRect(c, Offset(x, 0f), Size(w * 0.6f, bh), CornerRadius(3f, 3f))
             drawRoundRect(Color(0xFF0B0E16), Offset(x, 0f), Size(w * 0.6f, bh), CornerRadius(3f, 3f), style = Stroke(1.5f))
             if (lit) label(Chords.intervalName(b), x + w * 0.3f, bh - 4, Bg)
         }

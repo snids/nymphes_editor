@@ -311,6 +311,13 @@ object Params {
         "6 notes, 1 voice per note", "1 note, 6 voices per note", "1 note, 4 voices per note",
         "3 notes, 2 voices per note", "2 notes, 3 voices per note", "1 note, 1 voice per note",
     )
+    /**
+     * How many of a chord's 5 notes each voice mode plays: voices per note minus the played key itself (from the
+     * Nymphes manual: UNI-A 6 voices per note, UNI-B 4, TRI 2, DUO 3). POLY and MONO play no chord notes.
+     * The notes are taken in order, note 1 first.
+     */
+    val chordNotesPlayed = listOf(0, 5, 3, 1, 2, 0)
+
     val lfoTypes = listOf("BPM", "LOW", "HIGH", "TRACK")
     val lfoSync = listOf("FREE", "KEY")
 

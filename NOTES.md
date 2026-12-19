@@ -6,13 +6,15 @@ Open work and history for Nymphes Editor (Android). Move items to **Done** when 
 
 Tell the user about these at the start of every session until they confirm each one is done, then move it to Done.
 
-- **Test the reworked chord editor (0.3, 2026-12-19).** Open CHORDS in the left bar:
-  1. Tap a shape: do the list on the left, the keyboard and the 5 note boxes all change at once?
-  2. Tap keys while holding a note on your controller: each tap adds or removes that note? With 5 notes set, does
-     a 6th tap say the chord is full?
-  3. +/− in the note boxes, and double-tap a box to type a value.
-  4. UNISON, and spare notes EMPTY vs DOUBLE IN OCTAVES.
-  5. PLAY on another chord; SAVE to a slot and recall it; chord sets SAVE / APPLY.
+- **Test 0.4 (2026-12-19).** Not run on hardware yet.
+  1. The app fills the screen, with no status or navigation bar; a swipe from the edge shows them for a moment,
+     and they hide again (also after the file picker or a dialog).
+  2. CHORDS: tapping a chord on the left makes it play on the Nymphes (CHD) and opens it for editing; turning CHD
+     on the Nymphes moves the selection too.
+  3. Switch VOICE between UNI-A, UNI-B, TRI, DUO (and POLY/MONO): the note boxes and keyboard show 5, 3, 1, 2 (and 0)
+     notes as played. Does that match what you hear, and are the played notes really the first ones (note 1
+     first)? That order is my assumption.
+  4. Leftover from 0.3, if not checked yet: shapes, key taps, +/−, typing a value, UNISON, chord sets.
 
 ## Bugs
 
@@ -30,6 +32,10 @@ Tell the user about these at the start of every session until they confirm each 
 
 ## Done
 
+- 0.4 (2026-12-19): full screen (status and navigation bars hidden, swipe to show). Chords: the chord being edited
+  is always the one playing; tapping one selects it on the Nymphes (no separate PLAY button). The note boxes and
+  the keyboard show which notes the current voice mode plays: UNI-A 5, UNI-B 3, DUO 2, TRI 1, POLY/MONO none
+  (voices per note minus the played key), taken from note 1 on.
 - 0.3 (2026-12-19): chord editor reworked after the first try. Fixed: after a shape, +/− or a key, the chord list
   and the panel kept showing the old notes (Compose skipped them, as the notes live outside its state), so +/−
   seemed dead and the keyboard seemed random. The keyboard is now a plain toggle: R (the key you play, the root)
