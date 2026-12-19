@@ -134,6 +134,27 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
         notes.take(5).forEachIndexed { i, v -> setInt(Params["chord_$n.semi_${i + 1}.value"], v) }
     }
 
+    /**
+     * Adds or removes a note of chord n, as the keyboard does: a note already in the chord is removed (set to 0,
+     * the played note, i.e. an empty slot); a new note goes into the first empty slot. False if the chord is full.
+     */
+    fun toggleChordNote(n: Int, semi: Int): Boolean {
+        if (semi == 0) return true
+        val notes = chordNotes(n).toMutableList()
+        if (semi in notes) {
+            for (i in notes.indices) if (notes[i] == semi) notes[i] = 0
+        } else {
+            val free = notes.indexOf(0)
+            if (free < 0) {
+                status = "Chord ${n + 1} is full (5 notes): tap a lit key to remove one first"
+                return false
+            }
+            notes[free] = semi
+        }
+        setChordNotes(n, notes)
+        return true
+    }
+
     /** Copied chord notes, for paste. */
     var chordClipboard by mutableStateOf<List<Int>?>(null)
 

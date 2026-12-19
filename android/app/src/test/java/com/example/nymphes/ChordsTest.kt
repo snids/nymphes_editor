@@ -26,7 +26,9 @@ class ChordsTest {
         assertEquals("Octave", Chords.name(listOf(12, -12, 0, 24, 0)))
         assertNull(Chords.name(listOf(1, 2, 0, 0, 0)))
         // every shape names itself, whichever fill
+        assertEquals("Unison", Chords.name(Chords.voice(emptyList(), true)))
         for (s in Chords.shapes) {
+            if ((s.intervals + 0).all { Math.floorMod(it, 12) == 0 }) continue   // Unison / Octave: checked above
             val n = Chords.name(Chords.voice(s.intervals, true))
             val first = Chords.shapes.first { t -> (t.intervals + 0).map { Math.floorMod(it, 12) }.toSet() == (s.intervals + 0).map { Math.floorMod(it, 12) }.toSet() }
             assertEquals(first.name, n)

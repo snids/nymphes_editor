@@ -1,15 +1,16 @@
 package com.example.nymphes.nymphes
 
 /**
- * Chord shapes for the Nymphes' 8 chords. Each chord stores a root (which does nothing, per the desktop editor's
- * manual) and 5 notes, as semitone offsets from the key played (-127..127). A shape gives the intervals that make
- * the chord; the remaining note slots are filled either with octave doublings of the shape or with 0 (the played
- * note again).
+ * Chord shapes for the Nymphes' 8 chords. The root of a chord is always the key played; each chord adds 5 notes,
+ * as semitone offsets from it (-127..127), for the Nymphes' 6 voices. A note of 0 is the played note again, i.e. an
+ * empty slot. (Each chord also stores a "root" value, which does nothing per the desktop editor's manual.) A shape
+ * gives the intervals that make the chord; spare slots are left at 0 or filled with octave doublings.
  */
 object Chords {
     class Shape(val name: String, val symbol: String, val intervals: List<Int>)
 
     val shapes: List<Shape> = listOf(
+        Shape("Unison", "uni", emptyList()),
         Shape("Major", "", listOf(4, 7)),
         Shape("Minor", "m", listOf(3, 7)),
         Shape("Power", "5", listOf(7)),

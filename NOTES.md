@@ -6,14 +6,13 @@ Open work and history for Nymphes Editor (Android). Move items to **Done** when 
 
 Tell the user about these at the start of every session until they confirm each one is done, then move it to Done.
 
-- **Test the chord editor (0.2, 2026-12-19).** Not run on hardware yet. Open CHORDS in the left
-  bar:
-  1. Pick a chord on the left, tap PLAY: does the Nymphes switch to it (the CHD value)?
-  2. Tap shapes (Major, Minor 7, ...) and keys on the keyboard while holding a note: does the chord change at once?
-  3. Spare notes: compare fill with OCTAVES and with PLAYED NOTE (0). Does 0 sound as the played note doubled, or
-     does the Nymphes treat it differently (e.g. as "no note")? Tell me which, so the default can be set right.
-  4. Save the preset to a slot, recall another and come back: are the chords kept?
-  5. SAVE THESE 8 CHORDS AS A SET, open another preset, APPLY: all 8 chords copied?
+- **Test the reworked chord editor (0.3, 2026-12-19).** Open CHORDS in the left bar:
+  1. Tap a shape: do the list on the left, the keyboard and the 5 note boxes all change at once?
+  2. Tap keys while holding a note on your controller: each tap adds or removes that note? With 5 notes set, does
+     a 6th tap say the chord is full?
+  3. +/− in the note boxes, and double-tap a box to type a value.
+  4. UNISON, and spare notes EMPTY vs DOUBLE IN OCTAVES.
+  5. PLAY on another chord; SAVE to a slot and recall it; chord sets SAVE / APPLY.
 
 ## Bugs
 
@@ -31,6 +30,11 @@ Tell the user about these at the start of every session until they confirm each 
 
 ## Done
 
+- 0.3 (2026-12-19): chord editor reworked after the first try. Fixed: after a shape, +/− or a key, the chord list
+  and the panel kept showing the old notes (Compose skipped them, as the notes live outside its state), so +/−
+  seemed dead and the keyboard seemed random. The keyboard is now a plain toggle: R (the key you play, the root)
+  is fixed, lit keys are the chord's notes, labelled with their interval; tap to add or remove. 0 is shown as an
+  empty slot. Added a UNISON shape; spare notes default to empty. Chords numbered 1–8 (the desktop editor says 0–7).
 - 0.2 (2026-12-19): chord editor. The CHORDS screen lists the 8 chords with their names (from the notes) and a
   PLAY button; the selected chord has its 5 notes (tap to pick, +/−, double-tap to type), a 3-octave keyboard to
   set notes, 26 shapes (triads, sevenths, ninths, sus, quartal, ...) with spare notes filled by octaves or by 0,

@@ -42,6 +42,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,9 +56,13 @@ import com.example.nymphes.nymphes.Chords
 import com.example.nymphes.nymphes.Params
 
 /**
- * The 8 chords of the preset. Each has 5 notes, in semitones from the key played. The CHD control (CC 16) picks
- * which chord plays; ACTIVATE moves it into that chord's range. Chord notes have no CC, so every edit goes to the
- * Nymphes as a preset SysEx (and is stored only when the preset is saved).
+ * The 8 chords of the preset. A chord is the key you play (its root) plus 5 more notes, set as intervals in
+ * semitones from that key: 6 voices in all. A note of 0 is the played key again, i.e. an empty slot. The CHD
+ * control (CC 16) picks which chord plays; PLAY moves it into that chord's range. Chord notes have no CC, so every
+ * edit goes to the Nymphes as a preset SysEx (and is stored there only when the preset is saved).
+ *
+ * Every composable here that reads chord notes also reads editor.version: the notes live in the preset object,
+ * which Compose doesn't observe, and a composable whose parameters haven't changed is otherwise skipped.
  */
 @Composable
 fun ChordsScreen(editor: Editor, modifier: Modifier) {
@@ -64,7 +71,7 @@ fun ChordsScreen(editor: Editor, modifier: Modifier) {
     val playing = Params.chordForCc(editor.int(Params.CHORD))
     Row(modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(Modifier.width(300.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SectionBox("CHORDS", Modifier.fillMaxWidth()) {
+            SectionBox("8 CHORDS", Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     for (n in 0 until 8) ChordRow(editor, n, n == selected, n == playing) { selected = n }
                 }
@@ -77,19 +84,24 @@ fun ChordsScreen(editor: Editor, modifier: Modifier) {
 
 private fun describe(notes: List<Int>): String = Chords.name(notes) ?: "Custom"
 
+/** "+4 +7" for the notes that are set; "root only" if none. */
+private fun intervals(notes: List<Int>): String =
+    notes.filter { it != 0 }.sorted().joinToString(" ") { if (it > 0) "+$it" else "$it" }.ifEmpty { "root only" }
+
 @Composable
 private fun ChordRow(editor: Editor, n: Int, selected: Boolean, playing: Boolean, onSelect: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val v = editor.version
     val notes = editor.chordNotes(n)
     val shape = RoundedCornerShape(6.dp)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(if (selected) Edge else Field)
-            .border(1.dp, if (selected) Blue else Edge, shape).clickable(onClick = onSelect)
+            .border(if (selected) 2.dp else 1.dp, if (selected) Blue else Edge, shape).clickable(onClick = onSelect)
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("$n  ${describe(notes)}", color = if (playing) Pink else Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(notes.joinToString(" ") { if (it > 0) "+$it" else "$it" }, color = Dim, fontSize = 11.sp, maxLines = 1)
+            Text("CHORD ${n + 1}  ${describe(notes)}", color = if (playing) Pink else Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(intervals(notes), color = Dim, fontSize = 11.sp, maxLines = 1)
         }
         Btn(if (playing) "PLAYING" else "PLAY", on = playing, color = Pink, small = true) { editor.activateChord(n) }
     }
@@ -98,28 +110,42 @@ private fun ChordRow(editor: Editor, n: Int, selected: Boolean, playing: Boolean
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChordDetail(editor: Editor, n: Int, playing: Boolean, modifier: Modifier) {
+    @Suppress("UNUSED_VARIABLE") val v = editor.version
     val notes = editor.chordNotes(n)
-    var slot by remember(n) { mutableIntStateOf(0) }
-    var octaves by remember { mutableStateOf(true) }
+    var octaves by remember { mutableStateOf(false) }
     var typing by remember { mutableStateOf<Int?>(null) }
 
-    SectionBox("CHORD $n  ·  ${describe(notes)}  ·  CHD ${Params.chordRange(n)}", modifier, titleColor = if (playing) Pink else Blue) {
+    SectionBox("CHORD ${n + 1}  ·  ${describe(notes)}", modifier, titleColor = if (playing) Pink else Blue) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // The 5 notes: tap to pick which one the keyboard sets, double-tap to type it.
+            Text(
+                "Tap keys to add or remove notes. R is the key you play (the root); the chord adds up to 5 notes to it.",
+                color = Dim, fontSize = 12.sp,
+            )
+            Keyboard(notes, Modifier.fillMaxWidth().height(130.dp)) { semi -> editor.toggleChordNote(n, semi) }
+            Row(Modifier.fillMaxWidth()) {
+                // 7 white keys per octave, plus the top C
+                for ((label, wt) in listOf("OCTAVE BELOW" to 7f, "R = KEY YOU PLAY" to 7f, "OCTAVE ABOVE" to 7f, "" to 1f))
+                    Text(label, color = Dim, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(wt))
+            }
+
+            // The 5 notes as numbers: +/- moves one, double-tap types it.
+            Label("THE 5 NOTES (SEMITONES FROM THE ROOT, 0 = EMPTY)")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 notes.forEachIndexed { i, semi ->
-                    val on = i == slot
                     val shape = RoundedCornerShape(8.dp)
                     Column(
-                        Modifier.weight(1f).clip(shape).background(if (on) Pink.copy(alpha = 0.25f) else Field)
-                            .border(if (on) 2.dp else 1.dp, if (on) Pink else Edge, shape)
-                            .pointerInput(n, i) { detectTapGestures(onTap = { slot = i }, onDoubleTap = { typing = i }) }
+                        Modifier.weight(1f).clip(shape).background(Field).border(1.dp, Edge, shape)
+                            .pointerInput(n, i) { detectTapGestures(onDoubleTap = { typing = i }) }
                             .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text("NOTE ${i + 1}", color = if (on) Pink else Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(if (semi > 0) "+$semi" else "$semi", color = Text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                        Text("${Chords.noteName(semi)} · ${Chords.intervalName(semi)}", color = Dim, fontSize = 11.sp)
+                        if (semi == 0) {
+                            Text("empty", color = Dim, fontSize = 20.sp)
+                            Text(" ", fontSize = 11.sp)
+                        } else {
+                            Text(if (semi > 0) "+$semi" else "$semi", color = Text, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                            Text("${Chords.intervalName(semi)} · ${Chords.noteName(semi)}", color = Dim, fontSize = 11.sp)
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 2.dp)) {
                             Btn("−", small = true) { editor.setChordNotes(n, notes.toMutableList().also { it[i] = (semi - 1).coerceAtLeast(-127) }) }
                             Btn("+", small = true) { editor.setChordNotes(n, notes.toMutableList().also { it[i] = (semi + 1).coerceAtMost(127) }) }
@@ -128,50 +154,35 @@ private fun ChordDetail(editor: Editor, n: Int, playing: Boolean, modifier: Modi
                 }
             }
 
-            Text("Tap a key to set NOTE ${slot + 1} (then the next note is picked). The blue key is the note you play.", color = Dim, fontSize = 12.sp)
-            Keyboard(notes, slot, Modifier.fillMaxWidth().height(120.dp)) { semi ->
-                editor.setChordNotes(n, notes.toMutableList().also { it[slot] = semi })
-                slot = (slot + 1) % 5
-            }
-            Row(Modifier.fillMaxWidth()) {
-                // 7 white keys per octave, plus the top C
-                for ((label, wt) in listOf("−1 OCT" to 7f, "PLAYED NOTE ↑" to 7f, "+1 OCT" to 7f, "+2" to 1f))
-                    Text(label, color = Dim, fontSize = 11.sp, maxLines = 1, modifier = Modifier.weight(wt))
-            }
-
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Label("SHAPES")
                 Spacer(Modifier.width(8.dp))
-                Text("fill spare notes with", color = Dim, fontSize = 12.sp)
-                Btn("OCTAVES", on = octaves, small = true) { octaves = true }
-                Btn("PLAYED NOTE (0)", on = !octaves, small = true) { octaves = false }
+                Text("spare notes:", color = Dim, fontSize = 12.sp)
+                Btn("EMPTY", on = !octaves, small = true) { octaves = false }
+                Btn("DOUBLE IN OCTAVES", on = octaves, small = true) { octaves = true }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (s in Chords.shapes) {
                     val voiced = Chords.voice(s.intervals, octaves)
-                    Btn(s.name, on = voiced == notes, small = true) { editor.setChordNotes(n, voiced) }
+                    Btn(s.name, on = voiced == notes, color = Pink, small = true) { editor.setChordNotes(n, voiced) }
                 }
             }
 
             Label("TOOLS")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Btn("ALL −12", small = true) { editor.setChordNotes(n, notes.map { (it - 12).coerceAtLeast(-127) }) }
-                Btn("ALL −1", small = true) { editor.setChordNotes(n, notes.map { (it - 1).coerceAtLeast(-127) }) }
-                Btn("ALL +1", small = true) { editor.setChordNotes(n, notes.map { (it + 1).coerceAtMost(127) }) }
-                Btn("ALL +12", small = true) { editor.setChordNotes(n, notes.map { (it + 12).coerceAtMost(127) }) }
-                Btn("SORT", small = true) { editor.setChordNotes(n, notes.sorted()) }
+                fun shift(d: Int) = editor.setChordNotes(n, notes.map { if (it == 0) 0 else (it + d).coerceIn(-127, 127) })
+                Btn("ALL −12", small = true) { shift(-12) }
+                Btn("ALL −1", small = true) { shift(-1) }
+                Btn("ALL +1", small = true) { shift(1) }
+                Btn("ALL +12", small = true) { shift(12) }
                 Btn("COPY", small = true) { editor.chordClipboard = notes }
                 Btn("PASTE", small = true, enabled = editor.chordClipboard != null) { editor.chordClipboard?.let { editor.setChordNotes(n, it) } }
-                Btn("CLEAR", small = true) { editor.setChordNotes(n, listOf(0, 0, 0, 0, 0)) }
                 Btn("PASTE TO ALL 8", small = true, enabled = editor.chordClipboard != null) {
                     editor.chordClipboard?.let { c -> for (k in 0 until 8) editor.setChordNotes(k, c) }
                 }
+                Btn("CLEAR", small = true) { editor.setChordNotes(n, listOf(0, 0, 0, 0, 0)) }
             }
-            Text(
-                "Each chord also has a ROOT value; the desktop editor's manual says it does nothing, so it is left alone here. " +
-                    "Edits play at once but are kept on the Nymphes only when you SAVE the preset.",
-                color = Dim, fontSize = 12.sp,
-            )
+            Text("Edits play at once; they are kept on the Nymphes only when you SAVE the preset.", color = Dim, fontSize = 12.sp)
         }
     }
 
@@ -183,15 +194,18 @@ private fun ChordDetail(editor: Editor, n: Int, playing: Boolean, modifier: Modi
     }
 }
 
-/** Three octaves around the played note (C = the key you play). Tap a key to choose its offset. */
+/**
+ * Three octaves around the played key, which is drawn as the C in the middle and labelled R. Chord notes are lit
+ * and labelled with their interval. Tapping a key adds or removes it.
+ */
 @Composable
-private fun Keyboard(notes: List<Int>, slot: Int, modifier: Modifier, onKey: (Int) -> Unit) {
+private fun Keyboard(notes: List<Int>, modifier: Modifier, onKey: (Int) -> Unit) {
     val lo = -12
     val hi = 24
     val whites = (lo..hi).filter { !isBlack(it) }
     val blackKeys = (lo..hi).filter { isBlack(it) }
-    val active = notes[slot]
     val tap by rememberUpdatedState(onKey)
+    val measurer = rememberTextMeasurer()
     Canvas(
         modifier.clip(RoundedCornerShape(6.dp)).pointerInput(Unit) {
             detectTapGestures { pos ->
@@ -207,22 +221,27 @@ private fun Keyboard(notes: List<Int>, slot: Int, modifier: Modifier, onKey: (In
     ) {
         val w = size.width / whites.size
         val bh = size.height * 0.6f
-        fun fill(semi: Int, black: Boolean): Color = when {
-            semi == active -> Pink
-            semi in notes -> Pink.copy(alpha = 0.6f)
-            semi == 0 -> Blue
-            black -> Color(0xFF151A26)
-            else -> Color(0xFFE9ECF3)
+        fun label(text: String, cx: Float, y: Float, color: Color) {
+            val layout = measurer.measure(text, TextStyle(color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold))
+            drawText(layout, topLeft = Offset(cx - layout.size.width / 2f, y - layout.size.height))
         }
         whites.forEachIndexed { i, semi ->
-            drawRoundRect(fill(semi, false), Offset(i * w + 1, 0f), Size(w - 2, size.height), CornerRadius(4f, 4f))
-            if (Math.floorMod(semi, 12) == 0)
-                drawLine(Edge, Offset(i * w, size.height - 6), Offset(i * w + w, size.height - 6), strokeWidth = 4f)
+            val lit = semi in notes && semi != 0
+            val c = when {
+                semi == 0 -> Blue
+                lit -> Pink
+                else -> Color(0xFFE9ECF3)
+            }
+            drawRoundRect(c, Offset(i * w + 1, 0f), Size(w - 2, size.height), CornerRadius(4f, 4f))
+            if (semi == 0) label("R", i * w + w / 2, size.height - 6, Color.White)
+            else if (lit) label(Chords.intervalName(semi), i * w + w / 2, size.height - 6, Bg)
         }
         for (b in blackKeys) {
             val x = blackX(b, whites, w)
-            drawRoundRect(fill(b, true), Offset(x, 0f), Size(w * 0.6f, bh), CornerRadius(3f, 3f))
+            val lit = b in notes
+            drawRoundRect(if (lit) Pink else Color(0xFF151A26), Offset(x, 0f), Size(w * 0.6f, bh), CornerRadius(3f, 3f))
             drawRoundRect(Color(0xFF0B0E16), Offset(x, 0f), Size(w * 0.6f, bh), CornerRadius(3f, 3f), style = Stroke(1.5f))
+            if (lit) label(Chords.intervalName(b), x + w * 0.3f, bh - 4, Bg)
         }
     }
 }
