@@ -6,6 +6,10 @@ Open work and history for Nymphes Editor (Android). Move items to **Done** when 
 
 Tell the user about these at the start of every session until they confirm each one is done, then move it to Done.
 
+- **Preset recall (0.5).** On the Nymphes, check MIDI Program Change IN and OUT are ON. Then tap a slot or ◀ ▶
+  and look at Settings → MIDI MONITOR: you should see "→ bank select", "→ PROGRAM n", and from the Nymphes
+  "← bank select", "← PROGRAM n", "← SYSEX preset, non-persistent". Send a screenshot of the monitor if it doesn't
+  switch.
 - **Test 0.4 (2026-12-19).** Not run on hardware yet.
   1. The app fills the screen, with no status or navigation bar; a swipe from the edge shows them for a moment,
      and they hide again (also after the file picker or a dialog).
@@ -18,7 +22,10 @@ Tell the user about these at the start of every session until they confirm each 
 
 ## Bugs
 
-(none known yet)
+- **Recalling a slot doesn't switch the Nymphes (reported 2026-12-19, open).** ◀ ▶ / PRESETS → slot send bank
+  select (CC 0 = 0 user / 1 factory) and program change on the Nymphes channel, the same as nymphes-osc. Edits by
+  CC do reach it. Suspect: MIDI Program Change IN off on the Nymphes. 0.5 adds a MIDI monitor (Settings) to see
+  what is sent and what comes back.
 
 ## Ideas
 

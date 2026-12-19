@@ -6,12 +6,14 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.nymphes.midi.MidiDev
 import com.example.nymphes.midi.MidiLink
 import com.example.nymphes.midi.MidiMsg
+import com.example.nymphes.midi.MidiParser
 import com.example.nymphes.nymphes.ModSource
 import com.example.nymphes.nymphes.Param
 import com.example.nymphes.nymphes.Params
@@ -344,7 +346,51 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
     private fun cc(cc: Int, v: Int) = byteArrayOf((0xB0 or (channel - 1)).toByte(), cc.toByte(), v.toByte())
 
     private fun send(bytes: ByteArray) {
-        if (connected != null) link.send(bytes)
+        if (connected == null) return
+        if (monitorOn) outParser.feed(bytes)
+        link.send(bytes)
+    }
+
+    // ------------------------------------------------------------------ MIDI monitor
+
+    /** Recent MIDI messages, newest last ("→" sent to the Nymphes, "←" received). */
+    val monitor = mutableStateListOf<String>()
+    var monitorOn by mutableStateOf(true)
+    private val outParser = MidiParser { log("→", it) }
+    private var monitorStart = SystemClock.uptimeMillis()
+
+    fun clearMonitor() {
+        monitor.clear(); monitorStart = SystemClock.uptimeMillis()
+    }
+
+    private fun log(dir: String, msg: MidiMsg) {
+        val t = (SystemClock.uptimeMillis() - monitorStart) / 1000.0
+        monitor.add(String.format(java.util.Locale.US, "%7.2f  %s  %s", t, dir, describe(msg)))
+        if (monitor.size > 300) monitor.removeRange(0, monitor.size - 300)
+    }
+
+    private fun describe(msg: MidiMsg): String = when (msg) {
+        is MidiMsg.Cc -> {
+            val name = when (msg.cc) {
+                0 -> "bank select (${if (msg.value == 1) "factory" else if (msg.value == 0) "user" else "?"})"
+                1 -> "mod wheel"
+                30 -> "mod source ${ModSource.fromCc30(msg.value)?.label ?: "?"}"
+                64 -> "sustain"
+                else -> Params.byCc[msg.cc]?.let { ps -> if (ps.size == 1) ps[0].name else ps[0].base + ".<mod>" } ?: "?"
+            }
+            "ch${msg.channel + 1}  CC ${msg.cc} = ${msg.value}   $name"
+        }
+        is MidiMsg.Program -> "ch${msg.channel + 1}  PROGRAM ${msg.program}   " +
+            (if (msg.program < 49) "bank ${Slot.BANKS[msg.program / 7]} preset ${msg.program % 7 + 1}" else "(out of range)")
+        is MidiMsg.SysEx -> {
+            val sp = Sysex.parse(msg.data)
+            when {
+                sp != null -> "SYSEX preset, ${if (sp.persistent) "persistent ${sp.slot.label}" else "non-persistent (plays now)"}, ${msg.data.size + 2} bytes"
+                msg.data.contentEquals(Sysex.DUMP_REQUEST) -> "SYSEX dump request"
+                else -> "SYSEX ${msg.data.size + 2} bytes (not a Nymphes preset)"
+            }
+        }
+        is MidiMsg.Other -> "ch${(msg.bytes[0].toInt() and 0x0F) + 1}  " + msg.bytes.joinToString(" ") { String.format("%02X", it) }
     }
 
     /** Sends the whole preset soon, at most every 100 ms. */
@@ -389,6 +435,7 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
     }
 
     override fun onMessage(msg: MidiMsg) {
+        if (monitorOn) log("←", msg)
         when (msg) {
             is MidiMsg.SysEx -> onSysex(msg.data)
             is MidiMsg.Program -> if (msg.channel == channel - 1 && msg.program < 49) {

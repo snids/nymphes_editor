@@ -4,7 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -48,6 +54,22 @@ fun SettingsScreen(editor: Editor, modifier: Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Btn("READ SLOTS FROM NYMPHES", small = true, enabled = editor.connected != null) { editor.requestDump() }
                     Btn("SEND EDITOR VALUES TO NYMPHES", small = true, enabled = editor.connected != null) { editor.sendCurrent() }
+                }
+            }
+        }
+        SectionBox("MIDI MONITOR", Modifier.weight(1f).fillMaxHeight()) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Btn(if (editor.monitorOn) "ON" else "OFF", on = editor.monitorOn, small = true) { editor.monitorOn = !editor.monitorOn }
+                    Btn("CLEAR", small = true) { editor.clearMonitor() }
+                }
+                Text("→ sent to the Nymphes   ← received from it", color = Dim, fontSize = 12.sp)
+                val list = rememberLazyListState()
+                LaunchedEffect(editor.monitor.size) { if (editor.monitor.isNotEmpty()) list.scrollToItem(editor.monitor.size - 1) }
+                LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
+                    items(editor.monitor) { line ->
+                        Text(line, color = if ("→" in line) Blue else Text, fontSize = 12.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+                    }
                 }
             }
         }
