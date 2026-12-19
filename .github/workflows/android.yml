@@ -1,0 +1,55 @@
+# Builds the debug APK and runs the unit tests on every push, so a compile error shows here before the app is
+# pulled into Android Studio. Errors appear as annotations on the run (file and line).
+name: android
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Build and unit tests
+        run: |
+          set -o pipefail
+          cd android && ./gradlew --no-daemon assembleDebug testDebugUnitTest 2>&1 | tee ../build.log
+
+      - name: Errors as annotations
+        if: failure()
+        run: |
+          [ -f build.log ] || exit 0
+          # Kotlin: e: file:///path/File.kt:12:5 message
+          grep -E '^e: ' build.log | sed -E 's#^e: (file://)?([^:]+):([0-9]+):([0-9]+) (.*)$#::error file=\2,line=\3,col=\4::\5#' \
+            | sed -E "s#file=$GITHUB_WORKSPACE/#file=#" | head -50
+          grep -E '^(FAILURE|\* What went wrong|  > |[A-Za-z]+Test > .* FAILED)' build.log | head -20 \
+            | sed -E 's#^(.*)$#::error::\1#'
+
+      - uses: actions/upload-artifact@v5
+        if: success()
+        with:
+          name: NymphesEditor-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: build-log
+          path: |
+            build.log
+            android/app/build/reports/tests/
+          retention-days: 7

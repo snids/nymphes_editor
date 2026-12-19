@@ -9,6 +9,17 @@ If you would like to join the Blue and Pink Synth Editor discord server, use the
 2025, Scott Lumsden
 
 
+# Android App (this fork)
+
+`android/` holds **Nymphes Editor**, an Android tablet port of this editor written in Kotlin + Jetpack Compose.
+It talks to the Nymphes directly over USB MIDI, so no nymphes-osc server is needed. It reads and writes the same
+`.txt` preset files as the desktop editor. Open the `android/` folder in Android Studio to build it (minSdk 33).
+See `NOTES.md` for status.
+
+The preset format and MIDI handling are ported from [nymphes-osc](https://github.com/jtpack/nymphes-osc)
+by Scott Lumsden (MIT). Dreadbox and Nymphes are trademarks of Dreadbox; this project is not affiliated with Dreadbox.
+
+
 # How to Get It
 
 Blue and Pink Synth Editor is open source.
