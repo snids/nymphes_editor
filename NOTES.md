@@ -6,10 +6,9 @@ Open work and history for Nymphes Editor (Android). Move items to **Done** when 
 
 Tell the user about these at the start of every session until they confirm each one is done, then move it to Done.
 
-- **Preset recall (0.5).** On the Nymphes, check MIDI Program Change IN and OUT are ON. Then tap a slot or ◀ ▶
-  and look at Settings → MIDI MONITOR: you should see "→ bank select", "→ PROGRAM n", and from the Nymphes
-  "← bank select", "← PROGRAM n", "← SYSEX preset, non-persistent". Send a screenshot of the monitor if it doesn't
-  switch.
+- **Does the app receive from the Nymphes? (0.6)** Settings → MIDI MONITOR → CLEAR, RAW on, then move a slider
+  on the Nymphes. Does "Received from the device" count up, and do "← CC" lines appear? Then tap a preset slot:
+  does "← SYSEX preset" come back and the editor show the preset's values? Screenshot either way.
 - **Test 0.4 (2026-12-19).** Not run on hardware yet.
   1. The app fills the screen, with no status or navigation bar; a swipe from the edge shows them for a moment,
      and they hide again (also after the file picker or a dialog).
@@ -20,22 +19,44 @@ Tell the user about these at the start of every session until they confirm each 
      first)? That order is my assumption.
   4. Leftover from 0.3, if not checked yet: shapes, key taps, +/−, typing a value, UNISON, chord sets.
 
+## Nymphes menu: global settings (CC, Program Change) and MIDI channel
+
+Confirmed on the user's Nymphes (2026-12-19). The manual's section 6 gets the flash speeds wrong; this is what works.
+
+> **⚠️ TO SAVE AND EXIT: give MENU one SHORT push. Do NOT hold it.**
+> Holding MENU for about a second is BACK / CANCEL: it leaves without saving, and the setting is lost.
+
+**Global settings (CC In/Out, Program Change In/Out, pitch wheel, fine tune, sliders, load preview)**
+1. Press **MENU** (it lights).
+2. Turn the rotary to **7**.
+3. **Hold SHIFT and press MENU.** MENU flashes **fast** = global settings.
+4. Turn the rotary to the setting: **5 = CC**, **6 = Program Change** (1 pitch wheel, 2 fine tune, 3 sliders
+   jump/catch, 4 load preview). Only touch sliders once the rotary is on the right number.
+5. For 5 and 6: **LFO RATE slider up = In on**, **LFO WAVE slider up = Out on**. With both on, the **SHIFT and
+   SAVE** buttons light up.
+6. **Short push on MENU** to save and exit.
+
+**MIDI channel (the user's Nymphes is on channel 4)**
+1. Disconnect the app first (Settings → DISCONNECT): in this mode any MIDI message received sets the channel.
+2. Press **MENU**, turn the rotary to **7**, press **MENU** again. MENU flashes **slow** = MIDI channel.
+3. Turn the rotary to the channel (**4**), or play a key on a controller set to that channel.
+4. **Short push on MENU** to save and exit. The rotary position when leaving becomes the channel.
+
+**Global reset** (if all else fails): power off, hold SHIFT + MENU, power on, keep holding ~4 s. The Nymphes then
+responds on all channels; redo CC, Program Change and the channel.
+
 ## Bugs
 
-- **Recalling a slot doesn't switch the Nymphes (reported 2026-12-19; works once Program Change IN is on, see
-  menu note below).** ◀ ▶ / PRESETS → slot send bank
+- **Nothing received from the Nymphes (open, 2026-12-19).** The 0.5 monitor showed no ← lines at all, not even a
+  reply to the dump request; recall itself now works (it was Program Change IN off, see "Nymphes menu" above).
+  Check with 0.6's received-bytes counter whether the Nymphes sends anything (CC/PC OUT should now be on).
+  History: ◀ ▶ / PRESETS → slot send bank
   select (CC 0 = 0 user / 1 factory) and program change on the Nymphes channel, the same as nymphes-osc. Edits by
   CC do reach it. Suspect: MIDI Program Change IN off on the Nymphes. 0.5 adds a MIDI monitor (Settings) to see
   what is sent and what comes back. First monitor screenshot (0.5): app sends dump request, CC0 + PROGRAM on ch4
   correctly, but NOTHING is received (no ← lines, not even the dump reply). Receiving from the Nymphes has never
   been confirmed on hardware. 0.6 adds a received-bytes counter and RAW view to tell "Nymphes sends nothing"
   (OUT settings) from "app drops what arrives".
-- Nymphes menu (user's unit, confirmed 2026-12-19): MENU → rotary 7 → SHIFT + MENU = fast flash = global settings
-  (rotary 1–6: 5 = CC, 6 = Program Change; LFO RATE up = In on, LFO WAVE up = Out on; SHIFT and SAVE light up when
-  both are on). MENU → rotary 7 → MENU = slow flash = MIDI channel (rotary 1–7 sets it; leaving saves the rotary
-  position). The manual's section 6 has the flash speeds swapped. User's Nymphes is on channel 4. Open: Program
-  Change works while in the menu but isn't kept after backing out with MENU; trying a short MENU tap (holding
-  MENU 1 s = cancel per the menu map), or SAVE then MENU.
 
 ## Ideas
 
@@ -49,6 +70,8 @@ Tell the user about these at the start of every session until they confirm each 
 
 ## Done
 
+- Preset recall from the app works (2026-12-19): the Nymphes had Program Change IN off. Turned on via the global
+  settings; it wasn't being kept because MENU was held (cancel) instead of short-pushed (save). Procedure above.
 - 0.4 (2026-12-19): full screen (status and navigation bars hidden, swipe to show). Chords: the chord being edited
   is always the one playing; tapping one selects it on the Nymphes (no separate PLAY button). The note boxes and
   the keyboard show which notes the current voice mode plays: UNI-A 5, UNI-B 3, DUO 2, TRI 1, POLY/MONO none
