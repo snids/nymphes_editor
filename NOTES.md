@@ -6,21 +6,14 @@ Open work and history for Nymphes Editor (Android). Move items to **Done** when 
 
 Tell the user about these at the start of every session until they confirm each one is done, then move it to Done.
 
-- **First install and test of 0.1 (2026-12-19).** Open `android/` in Android Studio, install on a tablet, connect
-  the Nymphes by USB. None of this has run on hardware yet. Check:
-  1. Does the chip top right go green with the Nymphes' name by itself? (Settings lists every MIDI device; CONNECT
-     by hand if not.) A few seconds later the status line should say "Read N presets from the Nymphes" and the
-     PRESETS grid should show dots on the slots.
-  2. PRESETS → tap a slot: does the Nymphes change preset and do the editor values follow? Change preset on the
-     Nymphes' panel: does the editor follow?
-  3. Drag a few cells (cutoff, resonance, envelopes): does the sound follow? Turn a knob on the Nymphes: does the
-     cell follow? Try the mod views (LFO2 / WHEEL / VEL / AFT) both ways too.
-  4. FINE on: drag cutoff slowly. Smooth, or stepping/clicks? (Fine edits resend the whole preset every 100 ms.)
-  5. Voice modes, LEGATO, LFO TYPE/SYNC, CHORDS (edit a note of the playing chord, ACTIVATE another chord).
-  6. SAVE AS → a user slot you don't need, then recall it. SAVE AS text file, open it again; if you have the desktop
-     editor, open the file there too.
-  7. Mod wheel / aftertouch / sustain in the bottom bar.
-  Send screenshots of anything that looks wrong.
+- **Test the chord editor (0.2, 2026-12-19).** Not run on hardware yet. Open CHORDS in the left
+  bar:
+  1. Pick a chord on the left, tap PLAY: does the Nymphes switch to it (the CHD value)?
+  2. Tap shapes (Major, Minor 7, ...) and keys on the keyboard while holding a note: does the chord change at once?
+  3. Spare notes: compare fill with OCTAVES and with PLAYED NOTE (0). Does 0 sound as the played note doubled, or
+     does the Nymphes treat it differently (e.g. as "no note")? Tell me which, so the default can be set right.
+  4. Save the preset to a slot, recall another and come back: are the chords kept?
+  5. SAVE THESE 8 CHORDS AS A SET, open another preset, APPLY: all 8 chords copied?
 
 ## Bugs
 
@@ -38,6 +31,13 @@ Tell the user about these at the start of every session until they confirm each 
 
 ## Done
 
+- 0.2 (2026-12-19): chord editor. The CHORDS screen lists the 8 chords with their names (from the notes) and a
+  PLAY button; the selected chord has its 5 notes (tap to pick, +/−, double-tap to type), a 3-octave keyboard to
+  set notes, 26 shapes (triads, sevenths, ninths, sus, quartal, ...) with spare notes filled by octaves or by 0,
+  transpose (±1, ±12), sort, copy/paste (also to all 8), clear. Chord sets: save all 8 chords under a name in the
+  app and apply them to other presets.
+- First hardware test of 0.1 passed (2026-12-19): connected, edited and saved a patch from the tablet to the
+  Nymphes.
 - 0.1 (2026-12-19): first version. Kotlin + Compose, talks to the Nymphes over USB MIDI (android.media.midi), no
   OSC server. All 235 parameters: oscillator, filter, amp, LFO1/2 (with type and sync), reverb, each with its four
   mod matrix amounts (LFO2 / WHEEL / VEL / AFT views); voice mode, legato, the 8 chords. Drag cells (whole steps as

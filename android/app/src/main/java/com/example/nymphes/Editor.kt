@@ -126,6 +126,37 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
     /** Plays chord n (0..7) by moving the chord selector (CC 16) into its range. */
     fun activateChord(n: Int) = setInt(Params[Params.CHORD], Params.chordCcValue[n])
 
+    /** The 5 notes of chord n (semitones from the played note). */
+    fun chordNotes(n: Int): List<Int> = (1..5).map { preset.int(Params["chord_$n.semi_$it.value"]) }
+
+    /** Sets the 5 notes of chord n; goes to the Nymphes as one preset SysEx. */
+    fun setChordNotes(n: Int, notes: List<Int>) {
+        notes.take(5).forEachIndexed { i, v -> setInt(Params["chord_$n.semi_${i + 1}.value"], v) }
+    }
+
+    /** Copied chord notes, for paste. */
+    var chordClipboard by mutableStateOf<List<Int>?>(null)
+
+    /** Named sets of all 8 chords, kept in the app. */
+    var chordSets by mutableStateOf(Prefs.chordSets(ctx)); private set
+
+    fun saveChordSet(name: String) {
+        val set = ChordSet(name, (0 until 8).map { chordNotes(it) })
+        chordSets = (chordSets.filter { it.name != name } + set).sortedBy { it.name.lowercase() }
+        Prefs.setChordSets(ctx, chordSets)
+        status = "Saved chord set \"$name\""
+    }
+
+    fun applyChordSet(set: ChordSet) {
+        set.chords.forEachIndexed { n, notes -> setChordNotes(n, notes) }
+        status = "Applied chord set \"${set.name}\""
+    }
+
+    fun deleteChordSet(set: ChordSet) {
+        chordSets = chordSets.filter { it.name != set.name }
+        Prefs.setChordSets(ctx, chordSets)
+    }
+
     fun sendModWheel(v: Int) {
         modWheel = v.coerceIn(0, 127); send(cc(1, modWheel))
     }

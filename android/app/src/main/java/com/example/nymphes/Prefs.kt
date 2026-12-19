@@ -1,6 +1,8 @@
 package com.example.nymphes
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** Settings and the editor's values, kept between sessions. */
 object Prefs {
@@ -28,4 +30,28 @@ object Prefs {
 
     fun unsaved(c: Context) = sp(c).getBoolean("unsaved", false)
     fun setUnsaved(c: Context, v: Boolean) = sp(c).edit().putBoolean("unsaved", v).apply()
+
+    /** Saved chord sets, as JSON: [{"name": "...", "chords": [[5 ints] x 8]}]. */
+    fun chordSets(c: Context): List<ChordSet> = try {
+        val a = JSONArray(sp(c).getString("chordSets", "[]"))
+        (0 until a.length()).map { i ->
+            val o = a.getJSONObject(i)
+            val ch = o.getJSONArray("chords")
+            ChordSet(o.getString("name"), (0 until ch.length()).map { n ->
+                val notes = ch.getJSONArray(n)
+                (0 until notes.length()).map { notes.getInt(it) }
+            })
+        }
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    fun setChordSets(c: Context, sets: List<ChordSet>) {
+        val a = JSONArray()
+        for (s in sets) a.put(JSONObject().put("name", s.name).put("chords", JSONArray(s.chords.map { JSONArray(it) })))
+        sp(c).edit().putString("chordSets", a.toString()).apply()
+    }
 }
+
+/** A named set of the 8 chords' notes. */
+data class ChordSet(val name: String, val chords: List<List<Int>>)
