@@ -359,29 +359,44 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
     private val outParser = MidiParser { log("→", it) }
     private var monitorStart = SystemClock.uptimeMillis()
 
+    /** Also list raw received bytes, before parsing. */
+    var monitorRaw by mutableStateOf(false)
+    /** Bytes received from the device since connecting (or CLEAR). */
+    var bytesIn by mutableIntStateOf(0); private set
+
     fun clearMonitor() {
-        monitor.clear(); monitorStart = SystemClock.uptimeMillis()
+        monitor.clear(); monitorStart = SystemClock.uptimeMillis(); bytesIn = 0
+    }
+
+    override fun onRaw(bytes: ByteArray) {
+        bytesIn += bytes.size
+        if (monitorOn && monitorRaw) {
+            val t = (SystemClock.uptimeMillis() - monitorStart) / 1000.0
+            val hex = bytes.take(24).joinToString(" ") { String.format("%02X", it) } + if (bytes.size > 24) " …" else ""
+            monitor.add(String.format(java.util.Locale.US, "%6.1f ← raw %d: %s", t, bytes.size, hex))
+            if (monitor.size > 300) monitor.removeRange(0, monitor.size - 300)
+        }
     }
 
     private fun log(dir: String, msg: MidiMsg) {
         val t = (SystemClock.uptimeMillis() - monitorStart) / 1000.0
-        monitor.add(String.format(java.util.Locale.US, "%7.2f  %s  %s", t, dir, describe(msg)))
+        monitor.add(String.format(java.util.Locale.US, "%6.1f %s %s", t, dir, describe(msg)))
         if (monitor.size > 300) monitor.removeRange(0, monitor.size - 300)
     }
 
     private fun describe(msg: MidiMsg): String = when (msg) {
         is MidiMsg.Cc -> {
             val name = when (msg.cc) {
-                0 -> "bank select (${if (msg.value == 1) "factory" else if (msg.value == 0) "user" else "?"})"
+                0 -> if (msg.value == 1) "factory bank" else if (msg.value == 0) "user bank" else "bank ?"
                 1 -> "mod wheel"
                 30 -> "mod source ${ModSource.fromCc30(msg.value)?.label ?: "?"}"
                 64 -> "sustain"
                 else -> Params.byCc[msg.cc]?.let { ps -> if (ps.size == 1) ps[0].name else ps[0].base + ".<mod>" } ?: "?"
             }
-            "ch${msg.channel + 1}  CC ${msg.cc} = ${msg.value}   $name"
+            "ch${msg.channel + 1} CC${msg.cc}=${msg.value} $name"
         }
-        is MidiMsg.Program -> "ch${msg.channel + 1}  PROGRAM ${msg.program}   " +
-            (if (msg.program < 49) "bank ${Slot.BANKS[msg.program / 7]} preset ${msg.program % 7 + 1}" else "(out of range)")
+        is MidiMsg.Program -> "ch${msg.channel + 1} PROGRAM ${msg.program}" +
+            (if (msg.program < 49) " = ${Slot.BANKS[msg.program / 7]}${msg.program % 7 + 1}" else " (out of range)")
         is MidiMsg.SysEx -> {
             val sp = Sysex.parse(msg.data)
             when {
@@ -423,6 +438,7 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
 
     override fun onConnected(dev: MidiDev) {
         connected = dev
+        bytesIn = 0
         slots.clear()
         status = "Connected to ${dev.name}"
         // Give the Nymphes a moment, then read its saved presets for the browser.

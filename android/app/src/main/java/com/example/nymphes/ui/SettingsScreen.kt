@@ -62,7 +62,12 @@ fun SettingsScreen(editor: Editor, modifier: Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Btn(if (editor.monitorOn) "ON" else "OFF", on = editor.monitorOn, small = true) { editor.monitorOn = !editor.monitorOn }
                     Btn("CLEAR", small = true) { editor.clearMonitor() }
+                    Btn("RAW", on = editor.monitorRaw, small = true) { editor.monitorRaw = !editor.monitorRaw }
                 }
+                Text(
+                    "Received from the device: ${editor.bytesIn} bytes",
+                    color = if (editor.connected != null && editor.bytesIn == 0) Warn else Text, fontSize = 13.sp,
+                )
                 Text("→ sent to the Nymphes   ← received from it", color = Dim, fontSize = 12.sp)
                 val list = rememberLazyListState()
                 LaunchedEffect(editor.monitor.size) { if (editor.monitor.isNotEmpty()) list.scrollToItem(editor.monitor.size - 1) }

@@ -24,6 +24,8 @@ class MidiLink(context: Context, private val listener: Listener) {
         fun onConnected(dev: MidiDev)
         fun onDisconnected(dev: MidiDev?, reason: String?)
         fun onMessage(msg: MidiMsg)
+        /** Raw bytes as they arrived from the device, before parsing (for the monitor). */
+        fun onRaw(bytes: ByteArray)
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -41,6 +43,8 @@ class MidiLink(context: Context, private val listener: Listener) {
     private val receiver = object : MidiReceiver() {
         override fun onSend(msg: ByteArray, offset: Int, count: Int, timestamp: Long) {
             // Binder thread. The parser keeps state, so keep it on this one thread; it posts results to main.
+            val raw = msg.copyOfRange(offset, offset + count)
+            main.post { listener.onRaw(raw) }
             synchronized(parser) { parser.feed(msg, offset, count) }
         }
     }

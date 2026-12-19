@@ -25,7 +25,13 @@ Tell the user about these at the start of every session until they confirm each 
 - **Recalling a slot doesn't switch the Nymphes (reported 2026-12-19, open).** ◀ ▶ / PRESETS → slot send bank
   select (CC 0 = 0 user / 1 factory) and program change on the Nymphes channel, the same as nymphes-osc. Edits by
   CC do reach it. Suspect: MIDI Program Change IN off on the Nymphes. 0.5 adds a MIDI monitor (Settings) to see
-  what is sent and what comes back.
+  what is sent and what comes back. First monitor screenshot (0.5): app sends dump request, CC0 + PROGRAM on ch4
+  correctly, but NOTHING is received (no ← lines, not even the dump reply). Receiving from the Nymphes has never
+  been confirmed on hardware. 0.6 adds a received-bytes counter and RAW view to tell "Nymphes sends nothing"
+  (OUT settings) from "app drops what arrives".
+- Nymphes menu (user's unit, differs from manual section 6): MENU → rotary 7 → MENU = slow flash = global
+  settings (rotary 1–6: 5 = CC, 6 = Program Change; LFO RATE = In, LFO WAVE = Out); then SHIFT + MENU = fast
+  flash = MIDI channel (rotary 1–7 sets it; leaving saves the rotary position). User's Nymphes is on channel 4.
 
 ## Ideas
 
