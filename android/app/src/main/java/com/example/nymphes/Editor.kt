@@ -156,7 +156,7 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
         slot = s
         sourceName = null
         Prefs.setSlot(ctx, s.index); Prefs.setSourceName(ctx, null)
-        setUnsaved(false)
+        markUnsaved(false)
         if (connected == null) {
             // Offline: show what the last dump read, if anything.
             slots[s]?.let { replacePreset(it.copy()) }
@@ -184,7 +184,7 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
         slot = s
         sourceName = null
         Prefs.setSlot(ctx, s.index); Prefs.setSourceName(ctx, null)
-        setUnsaved(false)
+        markUnsaved(false)
         status = "Saved to ${s.label}"
     }
 
@@ -194,7 +194,7 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
         slot = null
         sourceName = name
         Prefs.setSlot(ctx, null); Prefs.setSourceName(ctx, name)
-        setUnsaved(false)
+        markUnsaved(false)
         sendCurrent()
         status = "Loaded $name"
     }
@@ -206,7 +206,7 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
         sourceName = name
         slot = null
         Prefs.setSlot(ctx, null); Prefs.setSourceName(ctx, name)
-        setUnsaved(false)
+        markUnsaved(false)
         status = "Saved $name"
     }
 
@@ -248,7 +248,7 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
         status = "Writing ${presets.size} presets to the Nymphes…"
     }
 
-    private fun setUnsaved(v: Boolean) {
+    private fun markUnsaved(v: Boolean) {
         unsaved = v; Prefs.setUnsaved(ctx, v); persistSoon()
     }
 
@@ -344,7 +344,7 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
                 slot = s
                 sourceName = null
                 Prefs.setSlot(ctx, s.index); Prefs.setSourceName(ctx, null)
-                setUnsaved(false)
+                markUnsaved(false)
                 status = "Nymphes loaded ${s.label}"   // its values follow as SysEx
             }
             is MidiMsg.Cc -> if (msg.channel == channel - 1) onCc(msg.cc, msg.value)
@@ -362,7 +362,7 @@ class Editor(private val ctx: Context) : MidiLink.Listener {
         } else {
             // The sound the Nymphes is playing now, e.g. after a preset change on its panel.
             replacePreset(sp.preset)
-            setUnsaved(false)
+            markUnsaved(false)
             // The SysEx carries finer values than the CCs that follow it, so drop those for a moment.
             ignoreCcUntil = SystemClock.uptimeMillis() + 500
             status = slot?.let { "${it.label} loaded" } ?: "Preset received from the Nymphes"
