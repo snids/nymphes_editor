@@ -6,9 +6,6 @@ Open work and history for Nymphes Editor (Android). Move items to **Done** when 
 
 Tell the user about these at the start of every session until they confirm each one is done, then move it to Done.
 
-- **Does the app receive from the Nymphes? (0.6)** Settings → MIDI MONITOR → CLEAR, RAW on, then move a slider
-  on the Nymphes. Does "Received from the device" count up, and do "← CC" lines appear? Then tap a preset slot:
-  does "← SYSEX preset" come back and the editor show the preset's values? Screenshot either way.
 - **Test 0.4 (2026-12-19).** Not run on hardware yet.
   1. The app fills the screen, with no status or navigation bar; a swipe from the edge shows them for a moment,
      and they hide again (also after the file picker or a dialog).
@@ -42,21 +39,17 @@ Confirmed on the user's Nymphes (2026-12-19). The manual's section 6 gets the fl
 3. Turn the rotary to the channel (**4**), or play a key on a controller set to that channel.
 4. **Short push on MENU** to save and exit. The rotary position when leaving becomes the channel.
 
+**⚠️ The Nymphes firmware is glitchy with these settings (2026-12-19).** CC In/Out and Program Change In/Out can
+stop working even though the LEDs show them on, in both directions (app edits ignored, synth knobs not reaching
+the app, while the MIDI monitor shows the messages going out and coming in). Notes from a controller still play,
+so the channel is not the problem. Fix that worked: go into global settings and turn **Program Change (6)** and
+**CC (5)** off and on again, repeatedly, saving each time with a short MENU push, until it starts working. Try
+this before suspecting the app.
+
 **Global reset** (if all else fails): power off, hold SHIFT + MENU, power on, keep holding ~4 s. The Nymphes then
 responds on all channels; redo CC, Program Change and the channel.
 
 ## Bugs
-
-- **Nothing received from the Nymphes (open, 2026-12-19).** The 0.5 monitor showed no ← lines at all, not even a
-  reply to the dump request; recall itself now works (it was Program Change IN off, see "Nymphes menu" above).
-  Check with 0.6's received-bytes counter whether the Nymphes sends anything (CC/PC OUT should now be on).
-  History: ◀ ▶ / PRESETS → slot send bank
-  select (CC 0 = 0 user / 1 factory) and program change on the Nymphes channel, the same as nymphes-osc. Edits by
-  CC do reach it. Suspect: MIDI Program Change IN off on the Nymphes. 0.5 adds a MIDI monitor (Settings) to see
-  what is sent and what comes back. First monitor screenshot (0.5): app sends dump request, CC0 + PROGRAM on ch4
-  correctly, but NOTHING is received (no ← lines, not even the dump reply). Receiving from the Nymphes has never
-  been confirmed on hardware. 0.6 adds a received-bytes counter and RAW view to tell "Nymphes sends nothing"
-  (OUT settings) from "app drops what arrives".
 
 ## Ideas
 
@@ -69,6 +62,11 @@ responds on all channels; redo CC, Program Change and the channel.
 - On-screen keyboard for auditioning without a controller.
 
 ## Done
+
+- **Two-way MIDI with the Nymphes confirmed (2026-12-19).** The app receives (monitor shows ← lines) and both
+  directions work: app edits change the synth, synth knobs update the app. Earlier failures were the Nymphes'
+  settings: Program Change IN off, settings lost by holding MENU instead of a short push, and then the firmware
+  glitch above (CC/PC toggled off and on repeatedly to fix).
 
 - Preset recall from the app works (2026-12-19): the Nymphes had Program Change IN off. Turned on via the global
   settings; it wasn't being kept because MENU was held (cancel) instead of short-pushed (save). Procedure above.
